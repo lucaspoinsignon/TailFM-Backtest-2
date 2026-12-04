@@ -16,13 +16,14 @@ data = np.array([
 
 p = data[:, 0]
 t = np.log(p / (1 - p))                 # logit(p)
-p_min = 1e-4                            # curves drawn for p in [p_min, 1 - p_min]
+p_min = 1e-4                            # left-tail extrapolation down to p_min
 p_zoom = 0.05                           # left-tail zoom: p <= p_zoom
 
 T = np.log((1 - p_min) / p_min)
 tt = np.linspace(-T, T, 4000)
 u = 1 / (1 + np.exp(-tt))
 inside = (tt >= t[0]) & (tt <= t[-1])   # within the data range
+left = tt < t[0]                        # beyond the first probability
 z = u <= p_zoom
 
 fig, (ax, ax_zoom) = plt.subplots(1, 2, figsize=(12, 4.5))
@@ -34,9 +35,9 @@ for i, m in enumerate(methods):
     x = s(tc) + s(tc, 1) * (tt - tc)    # monotone spline in logit(p), linear beyond the data
     fx = u * (1 - u) / s(tc, 1)         # f(x) = p(1-p) / (dQ/dt)
     for a in (ax, ax_zoom):
-        a.plot(x, np.where(inside, fx, np.nan), color=f"C{i}", label=m)
-        a.plot(x, np.where(inside, np.nan, fx), ":", color=f"C{i}")   # extrapolated tails
+        a.plot(x[inside], fx[inside], color=f"C{i}", label=m)
         a.plot(Q, f, "o", color=f"C{i}", ms=4)                        # reported PDFs
+    ax_zoom.plot(x[left], fx[left], ":", color=f"C{i}")               # extrapolated left tail
     lims.append([x[z].min(), x[z].max(), fx[z].min(), fx[z].max()])
 
 lims = np.array(lims)
